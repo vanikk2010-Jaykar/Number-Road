@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippy's Number Road</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bagel+Fat+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: a sticky bar, then one screen at a time. Home is a road with five stops; each stop is one game. */
+  --sky:#CFEBFF; --sky2:#EEF9FF; --ink:#1B2A57; --sun:#FFC93C; --tomato:#F2503D; --leaf:#1FA67A; --grape:#7A52D6; --blue:#2F7DE1; --pink:#E8529A;
+  --card:#FFFFFF; --muted:#4A5882;
+  --display:'Bagel Fat One','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  --body:'Atkinson Hyperlegible','Trebuchet MS',Verdana,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:linear-gradient(#BFE6FF,var(--sky2) 60%,#F7FCFF);background-color:var(--sky2);color:var(--ink);font:400 1.125rem/1.55 var(--body);min-height:100%}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:.01em}
+p{margin:0}
+a{color:var(--ink)}
+button{font-family:var(--body)}
+:focus-visible{outline:4px solid var(--grape);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:3px solid var(--ink)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+.brand{font:400 1.45rem var(--display);text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand svg{height:34px;width:auto}
+.hud{display:flex;align-items:center;gap:10px}
+.pillstat{font:700 1rem var(--body);background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:4px 14px;box-shadow:0 3px 0 var(--ink)}
+.mini{font:700 .95rem var(--body);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 14px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.mini[aria-pressed="false"]{background:#E4E8F3;color:var(--muted)}
+
+/* stickers */
+.card{background:var(--card);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);padding:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 1.1rem var(--body);background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:10px 22px;box-shadow:0 5px 0 var(--ink);cursor:pointer;text-decoration:none;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.go{background:var(--leaf);color:#fff}
+.btn.alt{background:#fff}
+.btn.big{font-size:1.3rem;padding:14px 30px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.num{min-width:48px;min-height:48px;padding:4px 10px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:var(--ink);font:400 1.25rem var(--display);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.num[aria-pressed="true"]{background:var(--ink);color:#fff}
+.num:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.chiprow{display:flex;flex-wrap:wrap;gap:10px}
+.eyebrow{font:700 .85rem var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.stars{letter-spacing:2px;font-size:1.3rem;color:#D9DEEA;white-space:nowrap}
+.stars b{color:var(--sun);-webkit-text-stroke:1.5px var(--ink);font-weight:400}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center;padding:38px 0 26px}
+.hero h1{font-size:clamp(2.6rem,7vw,4.6rem)}
+.hero h1 span{color:var(--tomato)}
+.lead{font-size:1.25rem;margin:16px 0 22px;max-width:34ch}
+.strip{position:relative;height:210px;border:3px solid var(--ink);border-radius:28px;overflow:hidden;background:linear-gradient(#9FD8FF,#DDF3FF);box-shadow:0 6px 0 var(--ink)}
+.strip .ground{position:absolute;left:0;right:0;bottom:0;height:62px;background:#39426B;border-top:5px solid var(--ink)}
+.strip .ground::after{content:'';position:absolute;left:0;right:0;top:27px;height:6px;background:repeating-linear-gradient(90deg,var(--sun) 0 34px,transparent 34px 68px)}
+.strip .sun{position:absolute;right:22px;top:16px;width:46px;height:46px;border-radius:50%;background:var(--sun);border:3px solid var(--ink)}
+.post{position:absolute;bottom:62px;display:flex;flex-direction:column;align-items:center}
+.post i{display:block;width:6px;height:34px;background:var(--ink)}
+.post b{font:400 1.3rem var(--display);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:0 10px;order:-1}
+.drive{position:absolute;bottom:14px;left:-170px;animation:drive 9s linear infinite}
+@keyframes drive{to{left:105%}}
+.zippy{display:block;overflow:visible}
+
+/* road map */
+.road{position:relative;display:grid;gap:26px;padding:18px 0 14px}
+.road::before{content:'';position:absolute;left:27px;top:0;bottom:0;width:30px;background:#39426B;border-radius:15px;border:3px solid var(--ink)}
+.road::after{content:'';position:absolute;left:40px;top:12px;bottom:12px;width:4px;background:repeating-linear-gradient(var(--sun) 0 16px,transparent 16px 32px)}
+.stop{position:relative;display:grid;grid-template-columns:84px 1fr;gap:6px;align-items:center}
+.node{position:relative;width:60px;height:60px;margin-left:12px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:400 1.7rem var(--display);color:var(--ink);box-shadow:0 4px 0 var(--ink);z-index:1}
+.parked{position:absolute;left:-6px;top:-44px;z-index:2;pointer-events:none}
+.stopcard{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;text-decoration:none;color:var(--ink);transition:transform .12s}
+.stopcard:hover{transform:translateY(-3px)}
+.stopcard h2{font-size:1.65rem}
+.stopcard .topic{display:inline-block;font:700 .85rem var(--body);border:2px solid var(--ink);border-radius:999px;padding:1px 12px;margin-bottom:6px}
+.stopcard p{color:var(--muted)}
+.flag{width:60px;height:60px;border-radius:14px;border:3px solid var(--ink);background:conic-gradient(var(--ink) 25%,#fff 0 50%,var(--ink) 0 75%,#fff 0) 0 0/30px 30px;margin-left:12px;box-shadow:0 4px 0 var(--ink);z-index:1}
+
+/* level pages */
+.level{padding:20px 0 40px;display:grid;gap:20px}
+.back{font:700 1rem var(--body);text-decoration:none;display:inline-block}
+.back:hover{text-decoration:underline}
+.lhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lhead .badge{width:62px;height:62px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:400 1.9rem var(--display);box-shadow:0 4px 0 var(--ink)}
+.lhead h1{font-size:clamp(1.9rem,5vw,3rem)}
+.lhead .lstars{margin-left:auto}
+.coach{display:flex;align-items:center;gap:14px;padding:12px 18px 12px 12px;position:sticky;top:74px;z-index:10}
+.coach .zippy{flex:none}
+.bubble{font:700 1.15rem/1.45 var(--body);min-height:3.2em;display:flex;align-items:center}
+.bubble.ok{color:#0C6B4B}.bubble.no{color:#A12718}
+.panel{display:grid;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hintline{font-size:.95rem;color:var(--muted)}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.18)}}
+.learn{background:#FFF6D1}
+.learn h3{font-size:1.5rem;margin-bottom:8px}
+.learn ul{margin:8px 0 14px;padding-left:22px}
+.seq{display:flex;flex-wrap:wrap;gap:8px;min-height:42px}
+.seqchip{font:400 1.15rem/1.5 var(--display);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:1px 12px;animation:pop .35s}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+
+/* garage svg */
+.cardsvg{background:linear-gradient(#BFE6FF,#E7F7FF);padding:10px}
+.dot{cursor:pointer;outline:none}
+.dot:focus-visible{outline:none}
+.dot circle{stroke:#fff;stroke-width:5;transition:fill .2s}
+.dot text{font:400 24px var(--display);fill:#fff;stroke:var(--ink);stroke-width:4px;paint-order:stroke;pointer-events:none}
+.dot:hover circle{stroke:var(--ink)}
+.dot:focus-visible circle{stroke:var(--grape);stroke-width:7}
+.dot.done{cursor:default}
+.dot.hint circle{animation:pulse .7s 4}
+@keyframes pulse{50%{stroke:var(--grape);stroke-width:11}}
+.dot.gone{opacity:0;pointer-events:none;transition:opacity .6s}
+#car{opacity:0;transition:opacity .9s}
+#car.show{opacity:1}
+
+/* frog pond */
+.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:640px}
+.cell{aspect-ratio:1.1;min-height:38px;border-radius:10px;border:3px solid var(--ink);background:#fff;font:400 1.1rem var(--display);color:var(--ink);cursor:pointer;padding:0}
+.cell.ca{background:#BFEFE3}.cell.cb{background:#FFDDB8}
+.cell.ca.cb{background:linear-gradient(135deg,#BFEFE3 50%,#FFDDB8 50%)}
+.cell.got,.cell.ca.cb.got{background:var(--leaf);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.95rem}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:5px;border:2px solid var(--ink);vertical-align:-2px;margin-right:6px}
+.arc{fill:none;stroke-width:5;stroke-linecap:round}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+/* piggy */
+.piggies{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.bank h3{font-size:1.5rem}
+.pile{display:flex;flex-wrap:wrap;gap:6px;min-height:128px;align-content:flex-end;padding:8px;background:#F3F6FF;border:3px dashed #9AA6D1;border-radius:16px}
+.coin{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE98A,#F0B323);border:3px solid var(--ink);display:grid;place-items:center;font:400 .95rem var(--display);animation:pop .3s}
+.total{font:400 3rem/1 var(--display)}
+.total.match{color:var(--leaf)}
+
+/* factory */
+.boxwrap{border:4px solid var(--ink);border-radius:18px;padding:12px;background:#FFF1D8;display:inline-flex;flex-direction:column;gap:6px;min-width:120px}
+.boxwrap.perfect{background:#D5F5E6;border-color:var(--leaf)}
+.brow{display:flex;gap:6px}
+.ball{border-radius:50%;border:2px solid var(--ink);flex:none}
+.left{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding:8px;border:3px dashed var(--tomato);border-radius:14px;align-items:center;min-height:30px}
+.left.none{border:3px solid var(--leaf);background:#EAFBF3}
+.slot{min-width:52px;text-align:center;font:400 1.25rem var(--display);border:3px solid var(--ink);border-radius:12px;background:#fff;padding:2px 10px}
+.slot.empty{border-style:dashed;color:#9AA6D1;border-color:#9AA6D1}
+.twobox{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.venn{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;min-height:250px;text-align:center;align-items:center;padding:0 4px}
+.venn::before,.venn::after{content:'';position:absolute;top:0;bottom:0;width:62%;border-radius:50%;border:3px solid var(--ink)}
+.venn::before{left:0;background:rgba(122,82,214,.16)}
+.venn::after{right:0;background:rgba(255,201,60,.28)}
+.venn>div{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;align-items:center}
+.venn small{font:700 .85rem var(--body);color:var(--muted)}
+
+/* quiz */
+.opts{display:grid;gap:12px}
+.opt{text-align:left;font:700 1.15rem var(--body);background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.opt.right{background:#C9F2DF;border-color:var(--leaf)}
+.opt.wrong{background:#FFD6CF;border-color:var(--tomato)}
+.qbar{height:14px;border:3px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+.qbar i{display:block;height:100%;background:var(--grape)}
+
+/* certificate */
+.cert{text-align:center;padding:34px 22px;background:#FFFBEA;border-width:5px;outline:3px solid var(--sun);outline-offset:-14px}
+.cert h2{font-size:clamp(2rem,6vw,3.4rem)}
+.cert .nm{font:400 clamp(2rem,6vw,3.2rem) var(--display);color:var(--tomato);border-bottom:4px dashed var(--ink);display:inline-block;min-width:60%;padding:0 12px;margin:14px 0}
+input.name{font:700 1.2rem var(--body);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;width:min(100%,340px)}
+
+footer{border-top:3px solid var(--ink);background:#fff;padding:26px 0 34px;margin-top:20px;font-size:1rem}
+footer .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+footer h3{font-size:1.2rem;margin-bottom:6px}
+footer ul{margin:6px 0 0;padding-left:20px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:1fr;padding-top:22px}
+  .piggies,.twobox{grid-template-columns:1fr}
+  .stopcard{grid-template-columns:1fr}
+  footer .wrap{grid-template-columns:1fr}
+  .coach{top:70px}
+  .bubble{font-size:1.05rem}
+  .brand{font-size:1.2rem}
+  .venn{min-height:300px}
+}
+@media (prefers-reduced-motion:reduce){
+  .drive{animation:none;left:30%}
+  .pop,.seqchip,.coin,.shake{animation:none}
+  .btn,.stopcard{transition:none}
+  #car{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#home" id="brand"></a>
+  <div class="hud">
+    <span class="pillstat" id="starTotal" aria-live="polite">0 of 18 stars</span>
+    <button class="mini" id="soundBtn" aria-pressed="true">Sound on</button>
+  </div>
+</div></header>
+<main id="stage" class="wrap"></main>
+<footer><div class="wrap">
+  <div>
+    <h3>About this game</h3>
+    <p>Zippy's Number Road turns the Grade 4 competency-based chapter <b>Multiples and Factors</b> into play. It was designed and written by Krishna Vani K, Mathematics Subject Matter Expert.</p>
+  </div>
+  <div>
+    <h3>For teachers and parents</h3>
+    <ul>
+      <li>Stop 1 builds multiples by counting on.</li>
+      <li>Stops 2 and 3 meet common multiples and the least common multiple.</li>
+      <li>Stops 4 and 5 meet factors and common factors.</li>
+      <li>Stars reward careful thinking: fewer wrong guesses earn more stars.</li>
+    </ul>
+  </div>
+</div></footer>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var stage=$('#stage');
+var KEYS=['garage','pond','bridge','factory','port'];
+var MAXSTARS=18;
+var S={stars:{garage:0,pond:0,bridge:0,factory:0,port:0,quiz:0},sound:true,name:''};
+var handlers={}, timers=[];
+var REDUCED=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- storage ---------- */
+function load(d){ if(d&&d.stars){ for(var k in S.stars){ if(typeof d.stars[k]==='number') S.stars[k]=d.stars[k]; } S.sound=d.sound!==false; S.name=typeof d.name==='string'?d.name:''; } }
+function save(){ try{ localStorage.setItem('zippy-number-road',JSON.stringify(S)); }catch(e){} }
+function totalStars(){ var t=0; for(var k in S.stars) t+=S.stars[k]; return t; }
+function updateHud(){
+  $('#starTotal').textContent=totalStars()+' of '+MAXSTARS+' stars';
+  var b=$('#soundBtn'); b.setAttribute('aria-pressed',S.sound?'true':'false'); b.textContent=S.sound?'Sound on':'Sound off';
+}
+function starsHTML(n){ var s=''; for(var i=1;i<=3;i++) s+= i<=n?'<b>&#9733;</b>':'&#9733;'; return '<span class="stars" aria-label="'+n+' of 3 stars">'+s+'</span>'; }
+function award(key,mistakes,lim){ lim=lim||[1,4]; var n=mistakes<=lim[0]?3:(mistakes<=lim[1]?2:1); if(n>S.stars[key]) S.stars[key]=n; save(); updateHud(); var el=$('#lstars'); if(el) el.innerHTML=starsHTML(S.stars[key]); return n; }
+
+/* ---------- sound + confetti ---------- */
+var AC=null;
+function tone(f,d,type,vol,when){
+  if(!S.sound) return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(), g=AC.createGain(), t=AC.currentTime+(when||0);
+    o.type=type||'triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(vol||.08,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d);
+  }catch(e){}
+}
+var sfx={
+  ok:function(i){ tone(520+(i||0)*28,.14,'triangle',.08); },
+  no:function(){ tone(170,.22,'sawtooth',.045); },
+  win:function(){ [523,659,784,1047].forEach(function(f,i){ tone(f,.22,'triangle',.09,i*.12); }); }
+};
+function confetti(){
+  if(REDUCED) return;
+  var c=$('#confetti'), x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+  var cols=['#F2503D','#FFC93C','#1FA67A','#2F7DE1','#E8529A','#7A52D6'], P=[];
+  for(var i=0;i<110;i++) P.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[i%6]});
+  var t0=performance.now();
+  (function step(t){
+    x.clearRect(0,0,c.width,c.height);
+    P.forEach(function(p){ p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); });
+    if(t-t0<2600) requestAnimationFrame(step); else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- shared pieces ---------- */
+function zippy(w,body){
+  body=body||'#F2503D';
+  return '<svg class="zippy" viewBox="0 0 230 120" width="'+w+'" role="img" aria-label="Zippy the car">'+
+  '<ellipse cx="115" cy="112" rx="96" ry="6" fill="rgba(27,42,87,.18)"/>'+
+  '<path d="M12 84 Q10 62 34 56 L62 28 Q68 22 80 22 L150 22 Q162 22 170 32 L192 54 Q220 58 220 84 L220 94 L12 94Z" fill="'+body+'" stroke="#1B2A57" stroke-width="4" stroke-linejoin="round"/>'+
+  '<path d="M70 31 L148 31 L168 53 L58 53Z" fill="#BFE3FF" stroke="#1B2A57" stroke-width="3" stroke-linejoin="round"/>'+
+  '<circle cx="112" cy="44" r="12" fill="#FFD7AA" stroke="#1B2A57" stroke-width="3"/>'+
+  '<path d="M99 40 Q112 24 125 40Z" fill="#2F7DE1" stroke="#1B2A57" stroke-width="3" stroke-linejoin="round"/>'+
+  '<rect x="101" y="42" width="22" height="6" rx="3" fill="#151826"/>'+
+  '<path d="M106 52 Q112 56 118 52" stroke="#1B2A57" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+  '<circle cx="22" cy="76" r="7" fill="#FFE98A" stroke="#1B2A57" stroke-width="3"/>'+
+  '<g><circle cx="60" cy="96" r="20" fill="#1F2430" stroke="#1B2A57" stroke-width="3"/><circle cx="60" cy="96" r="9" fill="#E3E8F2"/></g>'+
+  '<g><circle cx="172" cy="96" r="20" fill="#1F2430" stroke="#1B2A57" stroke-width="3"/><circle cx="172" cy="96" r="9" fill="#E3E8F2"/></g>'+
+  '</svg>';
+}
+$('#brand').innerHTML=zippy(52)+'<span>Zippy’s Number Road</span>';
+
+function say(msg,mood){
+  var b=$('#say'); if(!b) return;
+  b.className='bubble'+(mood?' '+mood:''); b.textContent=msg;
+}
+function shell(n,title,topic,color,intro,body){
+  stage.innerHTML='<div class="level">'+
+  '<a class="back" href="#home">&larr; Back to the road</a>'+
+  '<div class="lhead"><span class="badge" style="background:'+color+'">'+n+'</span><div><p class="eyebrow">'+topic+'</p><h1>'+title+'</h1></div><div class="lstars" id="lstars"></div></div>'+
+  '<div class="coach card">'+zippy(86)+'<p class="bubble" id="say" aria-live="polite">'+intro+'</p></div>'+
+  body+'<div id="after"></div></div>';
+  var k=KEYS[n-1]; if(k) $('#lstars').innerHTML=starsHTML(S.stars[k]);
+}
+function shakeEl(el){
+  if(!el||REDUCED) return;
+  var targets=(el instanceof SVGElement)?$$('circle,text',el):[el];
+  targets.forEach(function(x){ x.classList.remove('shake'); void x.getBoundingClientRect(); x.classList.add('shake'); });
+}
+function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+function fmtList(a){ return a.join(', '); }
+function factorsOf(n){ var f=[]; for(var i=1;i<=n;i++) if(n%i===0) f.push(i); return f; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function nextBtn(href,label){ return '<a class="btn go big" href="#'+href+'">'+label+'</a>'; }
+
+stage.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var h=handlers[t.getAttribute('data-act')]; if(h) h(t,e);
+});
+stage.addEventListener('keydown',function(e){
+  if(e.key!=='Enter'&&e.key!==' ') return;
+  var t=e.target.closest('g[data-act]'); if(!t) return;
+  e.preventDefault(); var h=handlers[t.getAttribute('data-act')]; if(h) h(t,e);
+});
+$('#soundBtn').addEventListener('click',function(){ S.sound=!S.sound; save(); updateHud(); if(S.sound) sfx.ok(0); });
+
+var views={};
+
+/* ================= HOME ================= */
+var STOPS=[
+ {k:'garage',n:1,title:'Dot Dash Garage',topic:'Multiples',blurb:'Join the dots by counting on in 4s to build Zippy. Watch out for sneaky numbers.',color:'#FFC93C'},
+ {k:'pond',n:2,title:'Frog Pond Hops',topic:'Common multiples',blurb:'Two frogs hop at different speeds. Where do they land together?',color:'#58CDB8'},
+ {k:'bridge',n:3,title:'Piggy Bank Bridge',topic:'Least common multiple',blurb:'Rohan and Ruhi save coins. Find the smallest amount that matches.',color:'#FF8A78'},
+ {k:'factory',n:4,title:'Ball Box Factory',topic:'Factors',blurb:'Pack balls into perfect boxes with none left over.',color:'#B79BFF'},
+ {k:'port',n:5,title:'Packing Port',topic:'Common factors',blurb:'One tray, two boxes: 8 balls and 12 balls. Which rows work for both?',color:'#7DB6FF'}
+];
+views.home=function(){
+  var next=null; for(var i=0;i<KEYS.length;i++){ if(!S.stars[KEYS[i]]){ next=KEYS[i]; break; } }
+  var allDone=!next;
+  var started=totalStars()>0;
+  var stops=STOPS.map(function(s){
+    return '<div class="stop"><div class="node" style="background:'+s.color+'">'+s.n+(next===s.k?'<div class="parked">'+zippy(76)+'</div>':'')+'</div>'+
+    '<a class="card stopcard" href="#'+s.k+'"><div><span class="topic" style="background:'+s.color+'">'+s.topic+'</span><h2>'+s.title+'</h2><p>'+s.blurb+'</p></div>'+starsHTML(S.stars[s.k])+'</a></div>';
+  }).join('');
+  stage.innerHTML=
+  '<section class="hero"><div>'+
+    '<p class="eyebrow">Grade 4 maths adventure</p>'+
+    '<h1>Zippy’s <span>Number</span> Road</h1>'+
+    '<p class="lead">Help Zippy drive to the finish line. Play five games, learn how multiples and factors work, and win a star at every stop.</p>'+
+    '<a class="btn go big" href="#'+(next||'quiz')+'">'+(started?'Keep driving':'Start the engine')+'</a>'+
+  '</div>'+
+  '<div class="strip" aria-hidden="true"><span class="sun"></span><div class="post" style="left:22%"><b>4</b><i></i></div><div class="post" style="left:44%"><b>8</b><i></i></div><div class="post" style="left:66%"><b>12</b><i></i></div><div class="post" style="left:86%"><b>16</b><i></i></div><div class="ground"></div><div class="drive">'+zippy(170)+'</div></div></section>'+
+  '<section class="road" aria-label="Road map with five stops">'+stops+
+  '<div class="stop"><div class="flag"></div><a class="card stopcard" href="#quiz"><div><span class="topic" style="background:#FFC93C">Finish line</span><h2>Pit Stop Quiz</h2><p>Eight quick questions that mix everything you have learned.</p></div>'+starsHTML(S.stars.quiz)+'</a></div>'+
+  (allDone?'<div class="stop"><div class="flag"></div><a class="card stopcard" href="#certificate" style="background:#FFFBEA"><div><span class="topic" style="background:#FF8A78">You made it</span><h2>Get your certificate</h2><p>You visited every stop. Add your name and see it.</p></div><span class="stars"><b>&#9733;</b></span></a></div>':'')+
+  '</section>';
+};
+
+/* ================= 1 GARAGE ================= */
+var DOTS=[[4,95,452],[8,165,470],[12,229,491],[16,301,511],[20,370,464],[21,462,426,1],[22,570,439,1],[23,624,498,1],[24,790,461],[28,858,515],[32,927,467],[36,1008,391],[40,1044,346],[44,1022,231],[48,937,118],[52,712,92],[56,491,105],[60,386,133],[64,269,221],[68,188,289],[72,116,345]];
+function chaikin(pl,n){
+  for(var k=0;k<n;k++){ var o=[]; for(var i=0;i<pl.length;i++){ var a=pl[i], b=pl[(i+1)%pl.length]; o.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]]); o.push([.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]]); } pl=o; }
+  return pl;
+}
+var PAINT=[['#F2503D','#C12A3C'],['#2F7DE1','#1E56B0'],['#1FA67A','#12765A'],['#FFC93C','#E09A10'],['#7A52D6','#5232A6'],['#E8529A','#B52F78']];
+views.garage=function(){
+  var real=DOTS.filter(function(d){return !d[3];});
+  var cols=['#F2503D','#E8A200','#1FA67A','#2F7DE1','#E8529A','#7A52D6'];
+  var idx=0, mistakes=0, finished=false, done={};
+  var out=chaikin(real.map(function(d){return [d[1],d[2]];}),4);
+  var body='M'+out.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join('L')+'Z';
+  var dots=DOTS.map(function(d,i){
+    var col=cols[i%6];
+    return '<g class="dot" data-act="dot" data-i="'+i+'" tabindex="0" role="button" aria-label="Dot '+d[0]+'" transform="translate('+d[1]+' '+d[2]+')"><circle r="25" fill="'+col+'" data-col="'+col+'"/><text text-anchor="middle" y="8">'+d[0]+'</text></g>';
+  }).join('');
+  var svg='<svg id="gsvg" viewBox="40 40 1060 545" style="min-width:760px;width:100%;display:block" role="group" aria-label="Dot to dot car puzzle">'+
+  '<defs><linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1"><stop id="g1" offset="0" stop-color="#F2503D"/><stop id="g2" offset="1" stop-color="#C12A3C"/></linearGradient><clipPath id="carClip"><path d="'+body+'"/></clipPath></defs>'+
+  '<rect x="40" y="500" width="1060" height="85" fill="#39426B"/><rect x="40" y="496" width="1060" height="8" fill="#1B2A57"/>'+
+  '<g stroke="#FFC93C" stroke-width="6" stroke-dasharray="44 36"><line x1="40" y1="545" x2="1100" y2="545"/></g>'+
+  '<g id="car">'+
+    '<path d="'+body+'" fill="url(#bodyG)" stroke="#1B2A57" stroke-width="6" stroke-linejoin="round"/>'+
+    '<g clip-path="url(#carClip)"><line x1="60" y1="420" x2="1060" y2="420" stroke="#FFC93C" stroke-width="12"/><line x1="60" y1="436" x2="1060" y2="436" stroke="#fff" stroke-width="3"/><path d="M300 190 Q520 120 800 130" stroke="rgba(255,255,255,.55)" stroke-width="12" fill="none" stroke-linecap="round"/></g>'+
+    '<g stroke="#1B2A57" stroke-width="4" stroke-linejoin="round"><polygon points="340,236 560,170 605,160 606,276 352,276 318,262" fill="#BFE3FF"/><polygon points="630,172 645,160 780,160 808,185 815,276 622,276" fill="#D7EEFF"/><polygon points="828,178 880,180 925,215 915,250 870,278 850,278" fill="#BFE3FF"/></g>'+
+    '<circle cx="725" cy="248" r="44" fill="#FFD7AA" stroke="#1B2A57" stroke-width="4"/><path d="M675 238 Q725 170 775 238Z" fill="#2F7DE1" stroke="#1B2A57" stroke-width="4" stroke-linejoin="round"/>'+
+    '<rect x="687" y="236" width="34" height="22" rx="8" fill="#151826"/><rect x="729" y="236" width="34" height="22" rx="8" fill="#151826"/><path d="M703 272 Q725 288 747 272" stroke="#1B2A57" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+    '<rect x="650" y="340" width="76" height="14" rx="7" fill="#fff" stroke="#1B2A57" stroke-width="3"/>'+
+    '<ellipse cx="112" cy="405" rx="30" ry="24" fill="#FFE98A" stroke="#1B2A57" stroke-width="4"/>'+
+    '<g><circle cx="298" cy="438" r="62" fill="#5A1230" stroke="#1B2A57" stroke-width="4"/><circle cx="298" cy="438" r="52" fill="#1F2430"/><circle cx="298" cy="438" r="34" fill="#E3E8F2"/><circle cx="298" cy="438" r="10" fill="#FFC93C" stroke="#1B2A57" stroke-width="3"/></g>'+
+    '<g><circle cx="870" cy="438" r="62" fill="#5A1230" stroke="#1B2A57" stroke-width="4"/><circle cx="870" cy="438" r="52" fill="#1F2430"/><circle cx="870" cy="438" r="34" fill="#E3E8F2"/><circle cx="870" cy="438" r="10" fill="#FFC93C" stroke="#1B2A57" stroke-width="3"/></g>'+
+  '</g>'+
+  '<g id="lines" stroke="#1B2A57" stroke-width="7" stroke-linecap="round" fill="none"></g>'+
+  '<g id="startTag"><rect x="45" y="486" width="104" height="36" rx="18" fill="#1FA67A" stroke="#fff" stroke-width="3"/><text x="97" y="512" text-anchor="middle" style="font:400 22px var(--display);fill:#fff">START</text></g>'+
+  dots+'</svg>';
+  shell(1,'Dot Dash Garage','Lesson 1 · Multiples','#FFC93C','Start at 4. Then tap the next number when you count on by 4: 4, 8, 12 and so on. Careful, some sneaky numbers are hiding.',
+  '<div class="panel"><div class="card cardsvg scroll" id="gwrap">'+svg+'</div>'+
+  '<p class="hintline">Tip: swipe sideways if the picture is wider than your screen.</p>'+
+  '<div class="card"><p class="eyebrow">Numbers you have counted</p><div class="seq" id="seq" aria-live="polite"></div></div>'+
+  '<div class="row"><button class="btn alt" data-act="hint">Show me the next dot</button><button class="btn alt" data-act="again">Start again</button></div></div>');
+  var gs=$('#gsvg');
+  function dotEl(i){ return $('.dot[data-i="'+i+'"]',gs); }
+  function line(a,b,close){
+    var l=document.createElementNS('http://www.w3.org/2000/svg','line');
+    l.setAttribute('x1',a[1]); l.setAttribute('y1',a[2]); l.setAttribute('x2',b[1]); l.setAttribute('y2',b[2]);
+    var len=Math.hypot(a[1]-b[1],a[2]-b[2]); l.style.strokeDasharray=len; l.style.strokeDashoffset=len;
+    $('#lines',gs).appendChild(l);
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ l.style.transition='stroke-dashoffset .35s ease-out'; l.style.strokeDashoffset=0; }); });
+    return l;
+  }
+  handlers.dot=function(t){
+    if(finished) return;
+    var i=+t.getAttribute('data-i'), d=DOTS[i];
+    if(done[i]) return;
+    var last=idx>0?real[idx-1]:null, nxt=real[idx];
+    if(d[3]){
+      mistakes++; sfx.no(); shakeEl(t);
+      say(d[0]+' is a sneaky number. It is not in the 4s table. '+(last?'Count on by 4 from '+last[0]+': '+last[0]+' + 4 = '+nxt[0]+'.':'Start with 4.'),'no'); return;
+    }
+    if(d!==nxt){
+      mistakes++; sfx.no(); shakeEl(t);
+      say(last?'Not that one yet. Count on by 4 from '+last[0]+': '+last[0]+' + 4 = '+nxt[0]+'.':'Start at the green START tag. Tap 4 first.','no'); return;
+    }
+    done[i]=true; sfx.ok(idx); t.classList.add('done'); $('circle',t).setAttribute('fill','#1FA67A');
+    if(last) line(last,d);
+    var chip=document.createElement('span'); chip.className='seqchip'; chip.textContent=d[0]; $('#seq').appendChild(chip);
+    $$('.dot.hint',gs).forEach(function(x){x.classList.remove('hint');});
+    idx++;
+    if(idx===real.length){ finish(); return; }
+    var n2=real[idx][0];
+    if(d[0]===20) say('20 + 4 = 24. Careful: 21, 22 and 23 are hiding in the garage. Skip them and tap 24.','ok');
+    else if(d[0]===4) say('Good start. 4 is 4 × 1. Count on by 4: 4 + 4 = 8.','ok');
+    else say(d[0]+' is 4 × '+(d[0]/4)+'. Next: '+d[0]+' + 4 = '+n2+'.','ok');
+  };
+  handlers.hint=function(){
+    if(finished) return; var nxt=real[idx], i=DOTS.indexOf(nxt), el=dotEl(i); if(!el) return;
+    el.classList.remove('hint'); void el.getBoundingClientRect(); el.classList.add('hint');
+    say(idx===0?'Look for the number 4, next to the START tag.':'Look for '+nxt[0]+'. It is '+real[idx-1][0]+' + 4.',''); 
+  };
+  handlers.again=function(){ views.garage(); };
+  function finish(){
+    finished=true; line(real[real.length-1],real[0]);
+    later(function(){
+      $('#car').classList.add('show'); $('#startTag').style.display='none';
+      $$('.dot',gs).forEach(function(x,i){ x.classList.add('gone'); });
+      $('#lines',gs).style.opacity='.0';
+      var n=award('garage',mistakes); sfx.win(); confetti();
+      say('Zippy is ready to race! You counted in 4s all the way to 72. You earned '+n+' star'+(n>1?'s':'')+'.','ok');
+      $('#after').innerHTML='<div class="card learn"><h3>What you just learned</h3>'+
+       '<p>A <b>multiple</b> is what you get when you multiply a number by 1, 2, 3 and so on. You made the multiples of 4:</p>'+
+       '<ul><li>4 = 4 × 1, 8 = 4 × 2, 12 = 4 × 3, and the pattern keeps going.</li><li>21, 22 and 23 were sneaky. No whole number times 4 makes them, so they are not multiples of 4.</li><li>Multiples never stop. You could keep counting on for ever.</li></ul>'+
+       '<p class="eyebrow" style="margin-bottom:8px">Paint Zippy</p><div class="chiprow" style="margin-bottom:18px">'+PAINT.map(function(p,i){return '<button class="sw" aria-label="Paint colour '+(i+1)+'" style="background:'+p[0]+'" data-act="paint" data-i="'+i+'"></button>';}).join('')+'</div>'+
+       nextBtn('pond','Next stop: Frog Pond')+'</div>';
+      $('#after').scrollIntoView({behavior:REDUCED?'auto':'smooth',block:'center'});
+    },420);
+  }
+  handlers.paint=function(t){ var p=PAINT[+t.getAttribute('data-i')]; $('#g1').setAttribute('stop-color',p[0]); $('#g2').setAttribute('stop-color',p[1]); sfx.ok(2); };
+};
+
+/* ================= 2 POND ================= */
+views.pond=function(){
+  var PAIRS=[[4,6],[2,5],[3,4],[3,5]];
+  var A=4,B=6,sent=false,found={},mistakes=0,completed=false;
+  var ODD=[{set:[6,12,18,24,30,34,42,48],odd:34,rule:6},{set:[7,14,21,27,35,42],odd:27,rule:7},{set:[9,18,27,36,40,54],odd:40,rule:9}];
+  var oddI=0;
+  function commons(){ var r=[]; for(var n=1;n<=60;n++) if(n%A===0&&n%B===0) r.push(n); return r; }
+  function pick(cur,key){ var h=''; for(var n=2;n<=8;n++) h+='<button class="num" data-act="'+key+'" data-n="'+n+'" aria-pressed="'+(cur===n)+'">'+n+'</button>'; return h; }
+  function ctl(){
+    $('#ctl').innerHTML=
+    '<div><p class="eyebrow">Try a pair</p><div class="chiprow" style="margin-top:6px">'+PAIRS.map(function(p,i){ return '<button class="num" data-act="pair" data-i="'+i+'" aria-pressed="'+(p[0]===A&&p[1]===B)+'">'+p[0]+' and '+p[1]+'</button>'; }).join('')+'</div></div>'+
+    '<div class="row"><div><p class="eyebrow">Teal frog hops by</p><div class="chiprow" style="margin-top:6px">'+pick(A,'pickA')+'</div></div><div><p class="eyebrow">Orange frog hops by</p><div class="chiprow" style="margin-top:6px">'+pick(B,'pickB')+'</div></div></div>'+
+    '<div><button class="btn go" data-act="send">Send the frogs</button></div>';
+  }
+  function X(n){ return 30+n*20; }
+  function buildLine(){
+    var s='<svg viewBox="0 0 1260 300" style="min-width:900px;width:100%;display:block" role="img" aria-label="Number line from 0 to 60 with two frogs hopping">';
+    s+='<line x1="24" y1="150" x2="1236" y2="150" stroke="#1B2A57" stroke-width="5" stroke-linecap="round"/>';
+    for(var n=0;n<=60;n++){ s+='<line x1="'+X(n)+'" y1="'+(n%5===0?138:144)+'" x2="'+X(n)+'" y2="'+(n%5===0?162:156)+'" stroke="#1B2A57" stroke-width="'+(n%5===0?3:2)+'"/>'; if(n%10===0) s+='<text x="'+X(n)+'" y="190" text-anchor="middle" style="font:400 17px var(--display);fill:#4A5882">'+n+'</text>'; }
+    var i,m,p,r;
+    var arcs='';
+    for(i=0,m=0;m+A<=60;m+=A,i++){ r=(X(m+A)-X(m))/2; arcs+='<path class="arc" data-i="'+i+'" d="M'+X(m)+' 150 A'+r+' '+r+' 0 0 1 '+X(m+A)+' 150" stroke="#16A58F"/>'; }
+    for(i=0,m=0;m+B<=60;m+=B,i++){ r=(X(m+B)-X(m))/2; arcs+='<path class="arc" data-i="'+i+'" d="M'+X(m)+' 150 A'+r+' '+r+' 0 0 0 '+X(m+B)+' 150" stroke="#F08A24"/>'; }
+    s+=arcs;
+    var com=commons();
+    for(m=A;m<=60;m+=A) s+='<circle cx="'+X(m)+'" cy="150" r="9" fill="#16A58F" stroke="#1B2A57" stroke-width="3"/><text x="'+X(m)+'" y="'+(com.indexOf(m)>-1?118:136)+'" text-anchor="middle" style="font:700 15px var(--body);fill:#0C6B5B">'+m+'</text>';
+    for(m=B;m<=60;m+=B) s+='<circle cx="'+X(m)+'" cy="150" r="5" fill="#F08A24" stroke="#1B2A57" stroke-width="2"/>';
+    com.forEach(function(c){ s+='<circle cx="'+X(c)+'" cy="150" r="17" fill="none" stroke="#1FA67A" stroke-width="5"/>'; });
+    s+='<g transform="translate(30 118)"><ellipse rx="22" ry="16" fill="#16A58F" stroke="#1B2A57" stroke-width="3"/><circle cx="-9" cy="-14" r="7" fill="#fff" stroke="#1B2A57" stroke-width="3"/><circle cx="9" cy="-14" r="7" fill="#fff" stroke="#1B2A57" stroke-width="3"/><circle cx="-9" cy="-14" r="2.5" fill="#1B2A57"/><circle cx="9" cy="-14" r="2.5" fill="#1B2A57"/></g>';
+    s+='<g transform="translate(30 224)"><ellipse rx="22" ry="16" fill="#F08A24" stroke="#1B2A57" stroke-width="3"/><circle cx="-9" cy="14" r="7" fill="#fff" stroke="#1B2A57" stroke-width="3"/><circle cx="9" cy="14" r="7" fill="#fff" stroke="#1B2A57" stroke-width="3"/><circle cx="-9" cy="14" r="2.5" fill="#1B2A57"/><circle cx="9" cy="14" r="2.5" fill="#1B2A57"/></g>';
+    s+='<text x="62" y="258" style="font:700 16px var(--body);fill:#B45F0C">Orange frog: hops of '+B+'</text><text x="62" y="96" style="font:700 16px var(--body);fill:#0C6B5B">Teal frog: hops of '+A+'</text>';
+    s+='</svg>';
+    $('#line').innerHTML=s;
+    $$('#line .arc').forEach(function(a,k){ var L=a.getTotalLength(); a.style.strokeDasharray=L; a.style.strokeDashoffset=L; if(REDUCED){ a.style.strokeDashoffset=0; } else { a.style.animation='draw .45s '+(k*.07)+'s forwards ease-out'; } });
+  }
+  function buildGrid(){
+    var h=''; for(var n=1;n<=60;n++){ var cls='cell'; if(sent){ if(n%A===0) cls+=' ca'; if(n%B===0) cls+=' cb'; if(found[n]) cls+=' got'; } h+='<button class="'+cls+'" data-act="cell" data-n="'+n+'" aria-label="Square '+n+'">'+n+'</button>'; }
+    $('#cells').innerHTML=h;
+  }
+  function reset(){ sent=false; found={}; mistakes=0; completed=false; $('#line').innerHTML='<p class="hintline" style="padding:20px">Press <b>Send the frogs</b> to watch them hop along the number line.</p>'; $('#after').innerHTML=''; ctl(); buildGrid(); say('Pick two hop sizes, then press Send the frogs. Then tap every square where both frogs land.',''); }
+  function oddHTML(){
+    var o=ODD[oddI]; return '<p class="eyebrow">Bonus game</p><h3 style="font-size:1.5rem;margin:6px 0 12px">Which number is not a multiple of '+o.rule+'?</h3><div class="chiprow">'+o.set.map(function(n){return '<button class="num" data-act="odd" data-n="'+n+'">'+n+'</button>';}).join('')+'</div><p class="bubble" id="oddsay" aria-live="polite" style="min-height:2.6em;margin-top:10px"></p><button class="btn alt" data-act="oddnext">Another one</button>';
+  }
+  shell(2,'Frog Pond Hops','Lesson 2 · Common multiples','#58CDB8','Two frogs hop along the number line. Where do both frogs land on the same number? Those are common multiples.',
+  '<div class="panel"><div class="card panel" id="ctl"></div><div class="card cardsvg scroll" id="line"></div>'+
+  '<div class="card panel"><p class="eyebrow">Your turn</p><p><b>Tap every square where both frogs land.</b></p><div class="cells" id="cells"></div>'+
+  '<div class="legend"><span><i style="background:#BFEFE3"></i>teal frog lands</span><span><i style="background:#FFDDB8"></i>orange frog lands</span><span><i style="background:linear-gradient(135deg,#BFEFE3 50%,#FFDDB8 50%)"></i>both land</span></div></div>'+
+  '<div class="card" id="oddbox">'+oddHTML()+'</div></div>');
+  reset();
+  handlers.pair=function(t){ var p=PAIRS[+t.getAttribute('data-i')]; A=p[0]; B=p[1]; reset(); };
+  handlers.pickA=function(t){ A=+t.getAttribute('data-n'); reset(); };
+  handlers.pickB=function(t){ B=+t.getAttribute('data-n'); reset(); };
+  handlers.send=function(){
+    if(A===B){ say('Choose two different hop sizes so the frogs have something to compare.','no'); return; }
+    sent=true; found={}; mistakes=0; completed=false; buildLine(); buildGrid(); sfx.ok(3);
+    var c=commons();
+    say('The frogs are off. Teal hops by '+A+' and orange hops by '+B+'. Look for the squares with both colours.','');
+    $('#after').innerHTML='';
+  };
+  handlers.cell=function(t){
+    var n=+t.getAttribute('data-n');
+    if(!sent){ say('Press Send the frogs first, then tap the squares where both frogs land.','no'); shakeEl($('[data-act="send"]')); return; }
+    if(completed||found[n]) return;
+    var c=commons();
+    if(n%A===0&&n%B===0){
+      found[n]=true; t.classList.add('got'); sfx.ok(Object.keys(found).length);
+      say('Yes! Both frogs land on '+n+'. It is a multiple of '+A+' and of '+B+'.','ok');
+      if(Object.keys(found).length===c.length){
+        completed=true; var st=award('pond',mistakes); sfx.win(); confetti();
+        say('You found every common multiple: '+fmtList(c)+'. You earned '+st+' star'+(st>1?'s':'')+'.','ok');
+        $('#after').innerHTML='<div class="card learn"><h3>What you just learned</h3><ul><li>A <b>common multiple</b> is a number that is a multiple of both. For '+A+' and '+B+' they are '+fmtList(c)+'.</li><li>The smallest one, <b>'+c[0]+'</b>, is the <b>least common multiple</b> (LCM).</li><li>Every other common multiple is a multiple of '+c[0]+'. They keep going for ever.</li></ul>'+nextBtn('bridge','Next stop: Piggy Bank Bridge')+'</div>';
+      }
+    } else {
+      mistakes++; sfx.no(); shakeEl(t);
+      if(n%A===0) say('Only the teal frog lands on '+n+'. It is a multiple of '+A+' but not of '+B+'.','no');
+      else if(n%B===0) say('Only the orange frog lands on '+n+'. It is a multiple of '+B+' but not of '+A+'.','no');
+      else say('No frog lands on '+n+'. Look for squares with both colours.','no');
+    }
+  };
+  handlers.odd=function(t){
+    var o=ODD[oddI], n=+t.getAttribute('data-n'), s=$('#oddsay');
+    if(n===o.odd){ s.className='bubble ok'; s.textContent='Yes! '+n+' is not in the table of '+o.rule+'. It sits between '+(Math.floor(n/o.rule)*o.rule)+' and '+((Math.floor(n/o.rule)+1)*o.rule)+'.'; sfx.ok(4); }
+    else { s.className='bubble no'; s.textContent=n+' = '+o.rule+' × '+(n/o.rule)+', so it belongs in the table. Look again.'; sfx.no(); shakeEl(t); }
+  };
+  handlers.oddnext=function(){ oddI=(oddI+1)%ODD.length; $('#oddbox').innerHTML=oddHTML(); };
+};
+
+/* ================= 3 BRIDGE ================= */
+views.bridge=function(){
+  var PAIRS=[[3,2],[4,6],[5,3]], pi=0, ca=0, cb=0, mistakes=0, finished=false, MAXC=10;
+  function lcm(a,b){ var m=a; while(m%b) m+=a; return m; }
+  function coins(n,v){ var h=''; for(var i=0;i<n;i++) h+='<span class="coin">'+v+'</span>'; return h; }
+  function seq(n,v){ var s=[]; for(var i=1;i<=n;i++) s.push(i*v); return s.length?fmtList(s):'nothing yet'; }
+  function paint(){
+    var a=PAIRS[pi][0], b=PAIRS[pi][1], ta=ca*a, tb=cb*b, eq=ta>0&&ta===tb;
+    $('#bk').innerHTML=
+    '<div class="piggies"><div class="card bank"><h3>Rohan’s bank</h3><p class="hintline">He only has ₹'+a+' coins.</p><div class="pile" aria-label="Rohan has '+ca+' coins">'+coins(ca,'₹'+a)+'</div><div class="total'+(eq?' match':'')+'">₹'+ta+'</div><p class="hintline">Totals so far: '+seq(ca,a)+'</p><button class="btn" data-act="addA"'+((finished||ca>=MAXC)?' disabled':'')+'>Add a ₹'+a+' coin</button></div>'+
+    '<div class="card bank"><h3>Ruhi’s bank</h3><p class="hintline">She only has ₹'+b+' coins.</p><div class="pile" aria-label="Ruhi has '+cb+' coins">'+coins(cb,'₹'+b)+'</div><div class="total'+(eq?' match':'')+'">₹'+tb+'</div><p class="hintline">Totals so far: '+seq(cb,b)+'</p><button class="btn" data-act="addB"'+((finished||cb>=MAXC)?' disabled':'')+'>Add a ₹'+b+' coin</button></div></div>';
+    $('#pairs').innerHTML=PAIRS.map(function(p,i){return '<button class="num" data-act="bpair" data-i="'+i+'" aria-pressed="'+(i===pi)+'">₹'+p[0]+' and ₹'+p[1]+'</button>';}).join('');
+  }
+  function check(){
+    var a=PAIRS[pi][0], b=PAIRS[pi][1], ta=ca*a, tb=cb*b;
+    if(!(ta>0&&ta===tb)) return false;
+    var L=lcm(a,b);
+    if(ta===L){
+      finished=true; paint(); var st=award('bridge',mistakes); sfx.win(); confetti();
+      say('Both banks hold ₹'+ta+'. That is the smallest amount that works. You earned '+st+' star'+(st>1?'s':'')+'.','ok');
+      $('#after').innerHTML='<div class="card learn"><h3>What you just learned</h3><ul><li>₹'+ta+' is a multiple of ₹'+a+' and of ₹'+b+', so it is a <b>common multiple</b>.</li><li>It is the smallest one, so it is the <b>least common multiple</b>: LCM('+a+', '+b+') = '+ta+'.</li><li>The next ones are '+ta*2+', '+ta*3+' and so on. They are all multiples of '+ta+'.</li></ul>'+nextBtn('factory','Next stop: Ball Box Factory')+'</div>';
+    } else {
+      mistakes++; sfx.no(); paint();
+      say('The banks match at ₹'+ta+', but there is a smaller amount that works. Press Empty both banks and look for the smallest.','no');
+    }
+    return true;
+  }
+  function reset(){ ca=0; cb=0; finished=false; $('#after').innerHTML=''; paint(); say('Rohan and Ruhi want to give the same amount to charity. Rohan has only ₹'+PAIRS[pi][0]+' coins and Ruhi has only ₹'+PAIRS[pi][1]+' coins. Add coins until both banks match. Find the smallest amount.',''); }
+  shell(3,'Piggy Bank Bridge','Lesson 3 · Least common multiple','#FF8A78','',
+  '<div class="panel"><div class="card"><p class="eyebrow">Try a pair of coins</p><div class="chiprow" id="pairs" style="margin-top:6px"></div></div><div id="bk"></div><div class="row"><button class="btn alt" data-act="empty">Empty both banks</button></div></div>');
+  reset();
+  handlers.bpair=function(t){ pi=+t.getAttribute('data-i'); mistakes=0; reset(); };
+  handlers.empty=function(){ reset(); };
+  handlers.addA=function(){ if(finished) return; ca++; sfx.ok(ca); paint(); if(!check()) say('Rohan now has ₹'+ca*PAIRS[pi][0]+'. Ruhi has ₹'+cb*PAIRS[pi][1]+'. Keep adding coins to the smaller bank.',''); };
+  handlers.addB=function(){ if(finished) return; cb++; sfx.ok(cb); paint(); if(!check()) say('Rohan has ₹'+ca*PAIRS[pi][0]+'. Ruhi now has ₹'+cb*PAIRS[pi][1]+'. Keep adding coins to the smaller bank.',''); };
+};
+
+/* ================= 4 FACTORY ================= */
+var BALLCOL=['#F2503D','#FFC93C','#1FA67A','#2F7DE1','#E8529A','#7A52D6'];
+function boxHTML(n,r){
+  var c=Math.floor(n/r), left=n-r*c, perfect=left===0;
+  var b=Math.max(12,Math.min(40,Math.floor(300/Math.max(c,1))-6,Math.floor(260/r)-6));
+  var h='<div class="boxwrap'+(perfect?' perfect':'')+'" aria-label="'+r+' rows of '+c+' balls">', k=0, i, j;
+  for(i=0;i<r;i++){ h+='<div class="brow">'; for(j=0;j<c;j++){ h+='<span class="ball" style="width:'+b+'px;height:'+b+'px;background:'+BALLCOL[(k++)%6]+'"></span>'; } h+='</div>'; }
+  h+='</div>';
+  h+='<div class="left'+(left?'':' none')+'" aria-label="'+left+' balls left over">'; if(left){ for(i=0;i<left;i++) h+='<span class="ball" style="width:'+Math.min(b,30)+'px;height:'+Math.min(b,30)+'px;background:#fff;border-color:#F2503D;border-style:dashed"></span>'; h+='<span style="font-weight:700;color:#A12718">'+left+' left over</span>'; } else h+='<span style="font-weight:700;color:#0C6B4B">None left over</span>';
+  h+='</div>';
+  return h;
+}
+views.factory=function(){
+  var NS=[8,12,16,18,24], n=8, found={}, tried={}, mistakes=0, finished=false;
+  function ctl(){ $('#nsel').innerHTML=NS.map(function(v){return '<button class="num" data-act="nsel" data-n="'+v+'" aria-pressed="'+(v===n)+'">'+v+'</button>';}).join(''); }
+  function rowsBtns(){ var h=''; for(var r=1;r<=n;r++) h+='<button class="num" data-act="rows" data-r="'+r+'">'+r+'</button>'; $('#rowbtns').innerHTML=h; }
+  function slots(){ var F=factorsOf(n); $('#slots').innerHTML=F.map(function(f){ return found[f]?'<span class="slot pop">'+f+'</span>':'<span class="slot empty">?</span>'; }).join(''); }
+  function reset(){ found={}; tried={}; mistakes=0; finished=false; $('#after').innerHTML=''; $('#box').innerHTML='<p class="hintline">Pick a number of rows above. The balls will line up.</p>'; $('#mission').textContent=n===8?'Mission: find every way to pack 8 balls. This one earns stars.':'Free play with '+n+' balls. Stars come from the 8-ball mission.'; ctl(); rowsBtns(); slots(); say('A sports company wants the perfect box. Pack '+n+' balls in equal rows with none left over. How many rows work?',''); }
+  shell(4,'Ball Box Factory','Lesson 4 · Factors','#B79BFF','',
+  '<div class="panel"><div class="card panel"><div><p class="eyebrow">How many balls?</p><div class="chiprow" id="nsel" style="margin-top:6px"></div></div><p class="hintline" id="mission"></p><div><p class="eyebrow">How many rows?</p><div class="chiprow" id="rowbtns" style="margin-top:6px"></div></div></div>'+
+  '<div class="card"><div id="box"></div></div>'+
+  '<div class="card"><p class="eyebrow">Factors you have found</p><div class="chiprow" id="slots" style="margin-top:8px" aria-live="polite"></div></div></div>');
+  reset();
+  handlers.nsel=function(t){ n=+t.getAttribute('data-n'); reset(); };
+  handlers.rows=function(t){
+    if(finished) return;
+    var r=+t.getAttribute('data-r'), c=Math.floor(n/r), left=n-r*c;
+    $('#box').innerHTML=boxHTML(n,r);
+    if(left===0){
+      var fresh=!found[r]||!found[c]; found[r]=true; found[c]=true; if(fresh) sfx.ok(Object.keys(found).length); slots();
+      say(r+' rows of '+c+' balls: '+r+' × '+c+' = '+n+'. Nothing is left over, so '+r+' and '+c+' are both factors of '+n+'.','ok');
+      var F=factorsOf(n);
+      if(Object.keys(found).length===F.length){
+        finished=true; var msg='You found every factor of '+n+': '+fmtList(F)+'.';
+        if(n===8){ var st=award('factory',mistakes,[1,4]); msg+=' You earned '+st+' star'+(st>1?'s':'')+'.'; }
+        sfx.win(); confetti(); say(msg,'ok');
+        $('#after').innerHTML='<div class="card learn"><h3>What you just learned</h3><ul><li>A <b>factor</b> of a number divides it exactly, with nothing left over.</li><li>Factors come in pairs: '+F.filter(function(f){return f*f<=n;}).map(function(f){return f+' × '+(n/f);}).join(', ')+'.</li><li>1 is a factor of every number, and a number is always a factor of itself.</li><li>Factors stop. The biggest factor of '+n+' is '+n+'. Multiples never stop, but factors always do.</li></ul>'+nextBtn('port','Next stop: Packing Port')+'</div>';
+      }
+    } else {
+      if(!tried[r]){ tried[r]=true; mistakes++; }
+      sfx.no(); shakeEl($('#box'));
+      say(r+' rows of '+c+' balls leaves '+left+' left over. '+r+' is not a factor of '+n+'. Try a different number of rows.','no');
+    }
+  };
+};
+
+/* ================= 5 PORT ================= */
+views.port=function(){
+  var tried={}, mistakes=0, finished=false, commonFound={};
+  function venn(){
+    var onlyA=[8], onlyB=[3,6,12], both=[1,2,4];
+    function sl(list,test){ return list.map(function(f){ return test(f)?'<span class="slot pop">'+f+'</span>':'<span class="slot empty">?</span>'; }).join(''); }
+    var a=function(f){ return tried[f]&&8%f===0; }, b=function(f){ return tried[f]&&12%f===0; };
+    $('#venn').innerHTML='<div><small>Only factors of 8</small>'+sl(onlyA,a)+'</div><div><small>Factors of both</small>'+sl(both,function(f){return commonFound[f];})+'</div><div><small>Only factors of 12</small>'+sl(onlyB,b)+'</div>';
+  }
+  function rowsBtns(){ var h=''; for(var r=1;r<=12;r++) h+='<button class="num" data-act="prow" data-r="'+r+'">'+r+'</button>'; $('#prows').innerHTML=h; }
+  function reset(){ tried={}; mistakes=0; finished=false; commonFound={}; $('#after').innerHTML=''; $('#two').innerHTML='<p class="hintline">Pick a number of rows. The packing machine fills both boxes.</p>'; rowsBtns(); venn(); say('The machine uses one tray for two boxes: one with 8 balls and one with 12 balls. Which numbers of rows work for both boxes?',''); }
+  shell(5,'Packing Port','Lesson 5 · Common factors','#7DB6FF','',
+  '<div class="panel"><div class="card panel"><p class="eyebrow">How many rows in the tray?</p><div class="chiprow" id="prows"></div></div>'+
+  '<div class="card"><div class="twobox" id="two"></div></div>'+
+  '<div class="card"><p class="eyebrow" style="margin-bottom:10px">Sort the factors</p><div class="venn" id="venn"></div></div></div>');
+  reset();
+  handlers.prow=function(t){
+    if(finished) return;
+    var r=+t.getAttribute('data-r'), ok8=8%r===0, ok12=12%r===0;
+    tried[r]=true;
+    $('#two').innerHTML='<div><p class="eyebrow" style="margin-bottom:8px">8 balls</p>'+boxHTML(8,r)+'</div><div><p class="eyebrow" style="margin-bottom:8px">12 balls</p>'+boxHTML(12,r)+'</div>';
+    if(ok8&&ok12){ commonFound[r]=true; sfx.ok(Object.keys(commonFound).length); say(r+' rows works for both boxes. So '+r+' is a common factor of 8 and 12.','ok'); }
+    else { mistakes++; sfx.no(); if(ok8) say(r+' rows works for 8 balls but not for 12. It is a factor of 8 only.','no'); else if(ok12) say(r+' rows works for 12 balls but not for 8. It is a factor of 12 only.','no'); else say(r+' rows leaves balls over in both boxes. It is not a factor of either number.','no'); }
+    venn();
+    if(Object.keys(commonFound).length===3){
+      finished=true; var st=award('port',mistakes,[3,6]); sfx.win(); confetti();
+      say('You found all three common factors of 8 and 12: 1, 2 and 4. You earned '+st+' star'+(st>1?'s':'')+'.','ok');
+      $('#after').innerHTML='<div class="card learn"><h3>What you just learned</h3><ul><li>Factors of 8: 1, 2, 4, 8. Factors of 12: 1, 2, 3, 4, 6, 12.</li><li>The numbers on both lists, 1, 2 and 4, are the <b>common factors</b>.</li><li>The biggest common factor, 4, is the <b>greatest common factor</b>.</li><li>Common factors always stop, because factors are finite. Common multiples never stop.</li></ul>'+nextBtn('quiz','Finish line: Pit Stop Quiz')+'</div>';
+    }
+  };
+};
+
+/* ================= QUIZ ================= */
+var QB=[
+ {q:'Which number is a multiple of 6?',o:['16','18','26','34'],a:1,w:'6 × 3 = 18.'},
+ {q:'Which number is not a multiple of 6?',o:['12','30','34','42'],a:2,w:'34 sits between 6 × 5 = 30 and 6 × 6 = 36.'},
+ {q:'Complete the pattern: 3, 6, 9, 12, 15, 18, __',o:['20','21','24','27'],a:1,w:'The pattern counts on by 3, so 18 + 3 = 21.'},
+ {q:'Which number is a factor of 20?',o:['3','6','4','8'],a:2,w:'20 ÷ 4 = 5 with nothing left over.'},
+ {q:'How many factors does 7 have?',o:['1','2','3','7'],a:1,w:'Only 1 and 7 divide 7 exactly.'},
+ {q:'Is 7 a factor of 91?',o:['Yes, 91 ÷ 7 = 13','No, 91 ÷ 7 leaves 3','No, 91 is too big','Yes, 7 × 12 = 91'],a:0,w:'7 × 13 = 91, so 7 divides 91 exactly.'},
+ {q:'Meera saves ₹15 every Sunday. Which total is possible?',o:['₹40','₹45','₹55','₹70'],a:1,w:'₹45 = 15 × 3, a multiple of 15.'},
+ {q:'24 balls are packed in equal rows with none left over. Which number of rows works?',o:['5','7','3','9'],a:2,w:'24 ÷ 3 = 8, nothing left over.'},
+ {q:'What is the least common multiple of 4 and 6?',o:['2','10','12','24'],a:2,w:'12 is the first number in both the 4s and the 6s.'},
+ {q:'What are the common factors of 8 and 12?',o:['1, 2, 3','1, 2, 4','2, 4, 8','4, 8, 12'],a:1,w:'8 has 1, 2, 4, 8 and 12 has 1, 2, 3, 4, 6, 12. Both have 1, 2 and 4.'},
+ {q:'Which number has exactly two factors?',o:['9','15','11','21'],a:2,w:'11 has only 1 and 11.'},
+ {q:'Ravi says: 3 is a factor of 20 because 3 is smaller than 20. Is he right?',o:['Yes, smaller numbers are always factors','No, 20 ÷ 3 leaves a remainder of 2','Yes, because 3 × 7 = 20','No, because 20 is even'],a:1,w:'Being smaller is not enough. A factor must divide exactly.'}
+];
+views.quiz=function(){
+  var qs=shuffle(QB).slice(0,8), i=0, score=0, answered=false;
+  function show(){
+    var q=qs[i]; answered=false;
+    stage.innerHTML='<div class="level"><a class="back" href="#home">&larr; Back to the road</a>'+
+    '<div class="lhead"><span class="badge" style="background:#FFC93C">?</span><div><p class="eyebrow">Finish line</p><h1>Pit Stop Quiz</h1></div><div class="lstars" id="lstars">'+starsHTML(S.stars.quiz)+'</div></div>'+
+    '<div class="qbar" aria-label="Question '+(i+1)+' of 8"><i style="width:'+((i)/8*100)+'%"></i></div>'+
+    '<div class="card panel"><p class="eyebrow">Question '+(i+1)+' of 8</p><h2 style="font-size:1.7rem">'+q.q+'</h2><div class="opts">'+q.o.map(function(t,k){return '<button class="opt" data-act="ans" data-k="'+k+'">'+t+'</button>';}).join('')+'</div>'+
+    '<p class="bubble" id="say" aria-live="polite"></p><div id="qn"></div></div></div>';
+  }
+  show();
+  handlers.ans=function(t){
+    if(answered) return; answered=true;
+    var k=+t.getAttribute('data-k'), q=qs[i], opts=$$('.opt');
+    opts[q.a].classList.add('right');
+    if(k===q.a){ score++; sfx.ok(i); say('Correct! '+q.w,'ok'); } else { t.classList.add('wrong'); sfx.no(); say('Not quite. '+q.w,'no'); }
+    $('#qn').innerHTML='<button class="btn go" data-act="qnext">'+(i===7?'See my score':'Next question')+'</button>';
+  };
+  handlers.qnext=function(){
+    i++; if(i<8){ show(); return; }
+    var st=score>=7?3:(score>=5?2:1); if(st>S.stars.quiz) S.stars.quiz=st; save(); updateHud();
+    sfx.win(); if(score>=5) confetti();
+    stage.innerHTML='<div class="level"><a class="back" href="#home">&larr; Back to the road</a><div class="card cert" style="outline:none;background:#fff"><p class="eyebrow">Quiz finished</p><h2>'+score+' out of 8</h2><p style="margin:12px 0">'+starsHTML(st)+'</p><p class="lead" style="margin:0 auto 18px">'+(score>=7?'Brilliant! You really know your multiples and factors.':(score>=5?'Well done. A little more practice and you will be a champion.':'Good try. Visit the stops again and have another go.'))+'</p><div class="row" style="justify-content:center"><button class="btn alt" data-act="qagain">Play again</button><a class="btn go" href="#home">Back to the road</a></div></div></div>';
+  };
+  handlers.qagain=function(){ views.quiz(); };
+};
+
+/* ================= CERTIFICATE ================= */
+views.certificate=function(){
+  var nm=S.name||'';
+  stage.innerHTML='<div class="level"><a class="back" href="#home">&larr; Back to the road</a>'+
+  '<div class="card panel"><label for="nm" class="eyebrow">Type your name</label><input class="name" id="nm" maxlength="24" placeholder="Your name" value=""></div>'+
+  '<div class="card cert"><div style="display:flex;justify-content:center">'+zippy(120)+'</div><p class="eyebrow" style="margin-top:8px">Certificate of achievement</p><h2>Number Explorer</h2><p>This certificate goes to</p><div class="nm" id="nmshow"></div>'+
+  '<p style="max-width:46ch;margin:0 auto 12px">for driving all the way along Zippy’s Number Road, counting in multiples, hunting for factors and earning <b id="cs"></b> stars.</p>'+
+  '<p class="hintline">Ask a grown-up to take a picture of this screen to keep it.</p></div></div>';
+  var inp=$('#nm'); inp.value=nm;
+  function upd(){ $('#nmshow').textContent=(inp.value.trim()||'Maths Champion'); $('#cs').textContent=totalStars()+' of '+MAXSTARS; }
+  inp.addEventListener('input',function(){ S.name=inp.value; save(); upd(); });
+  upd(); sfx.win(); confetti();
+};
+
+/* ================= router ================= */
+function route(){
+  timers.forEach(clearTimeout); timers=[]; handlers={};
+  var h=(location.hash||'#home').slice(1);
+  var v=views[h]||views.home;
+  v(); updateHud();
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+window.addEventListener('hashchange',route);
+
+function start(d){
+  var saved=null; try{ saved=JSON.parse(localStorage.getItem('zippy-number-road')); }catch(e){}
+  load(d&&d.stars?d:saved);
+  route();
+}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot) hot.snapshot(function(){ return S; });
+if(hot&&hot.ready) hot.ready(start); else start({});
+})();
+</script>
+</body>
+</html>
